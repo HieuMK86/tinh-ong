@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tính ống co 45°</title>
+<meta name="claude:search" content="Máy tính cho thợ lắp ống dùng co 45 độ: chọn co công nghiệp hoặc co vi sinh, chọn phi ống, điền số đo A, B theo hình để ra chiều dài cắt ống C. Có 6 trường hợp: lệch 1 chiều, lệch 2 chiều, vòng tránh vật cản, nhiều ống song song, đổi hướng 90 độ bằng 2 co 45, co 90 xoay 45 độ kết hợp co 45. Chạy trên điện thoại.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: phiếu công trường, chữ ít, số to, ai cũng hiểu.
+   IDEA: thẻ tính của thợ ống — hình ống ghi chữ A, B, C như bản vẽ tay.
+   PICTURE: sơ đồ ống vẽ theo số đo, cạnh ghi A/B/C.
+   COLOUR+TYPE: trắng, than xanh #1d2b3a, cam an toàn #ff6a13; Barlow Condensed + Barlow.
+   LAYOUT: dải tiêu đề + chọn trường hợp, hình + kết quả lớn, rồi ô nhập; điện thoại xếp dọc. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#14202c,#e8edf2);--mut:light-dark(#5a6876,#9aa8b6);--band:light-dark(#1d2b3a,#172331);--acc:#ff6a13;--line:light-dark(#d5dce3,#2b3a4a);--card:light-dark(#f4f6f8,#16212d);--blue:light-dark(#1f5fd6,#6ea0ff);--red:light-dark(#d62b2b,#ff6b6b);--vio:light-dark(#7b3fe4,#b58cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+.band{padding:clamp(18px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(32px,6vw,48px);margin:0 0 6px;text-wrap:balance}
+header p{margin:0 0 14px;color:#c3cfdb;max-width:62ch}
+.tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.tabs button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border:1px solid #3d5064;border-radius:999px;background:transparent;color:#fff;font:600 15px Barlow,sans-serif;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+</style>
+<header class="band"><div class="wrap">
+<h1>Tính ống co 45°</h1>
+<p>Chọn kiểu đi ống, chọn co và phi ống, điền A, B theo hình — ra số C để cắt ống.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Kiểu đi ống"></div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.pic{background:var(--card);border-radius:14px;overflow:hidden}
+.res{padding:14px 16px 16px;border-top:1px solid var(--line)}
+.cuts{display:grid;gap:8px}
+.cut{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cut .big{font-size:clamp(44px,9vw,64px);color:var(--acc);white-space:nowrap}
+.cut .sm{font-size:clamp(30px,6vw,40px);color:var(--ink)}
+.cut span{color:var(--mut)}
+.warn{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff1e8,#3a2214);color:light-dark(#8a3200,#ffb98f);display:none}
+.warn.on{display:block}
+.btn{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 16px Barlow,sans-serif;cursor:pointer}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap main">
+<div class="pic">
+  <div class="fig"><svg id="fig" role="img" aria-label="Sơ đồ ống có ghi A, B, C"></svg></div>
+  <div class="res">
+    <div class="cuts" id="cuts"></div>
+    <div class="warn" id="warn"></div>
+    <button class="btn" id="copy">Chép kết quả gửi Zalo</button>
+    <span id="copied" style="margin-left:10px;color:var(--mut)"></span>
+  </div>
+</div>
+
+<style>
+.form h2{font-size:24px;margin:18px 0 6px}.form h2:first-child{margin-top:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);padding:5px;border-radius:12px;margin:6px 0}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 130px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fld small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.fld input,.fld select{width:100%;min-height:44px;font:16px Barlow,sans-serif;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);text-align:right}
+.fld select{text-align:left}
+.ltr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;font-weight:700;margin-right:8px}
+.hide{display:none}
+details{margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut)}
+</style>
+<div class="form">
+  <h2>Điền số đo (mm, theo tâm ống)</h2>
+  <div id="inputs"></div>
+  <h2>Loại co</h2>
+  <div class="seg" role="group" aria-label="Loại co">
+    <button id="tCN" aria-pressed="true">Co công nghiệp</button>
+    <button id="tVS" aria-pressed="false">Co vi sinh</button>
+  </div>
+  <label class="fld"><span>Phi ống<small id="phiNote"></small></span><select id="phi"></select></label>
+  <details>
+    <summary>Chỉnh số co (khi đo co thật khác)</summary>
+    <label class="fld"><span>Co 45: tâm co tới đầu co<small>Tự điền theo phi</small></span><input id="tk" type="number" inputmode="decimal" step="0.1"></label>
+    <label class="fld" id="f90"><span>Co 90: tâm co tới đầu co<small>Tự điền theo phi</small></span><input id="tk90" type="number" inputmode="decimal" step="0.1"></label>
+    <label class="fld"><span>Đuôi thẳng mỗi đầu co<small>Co không có đuôi để 0</small></span><input id="tan" type="number" inputmode="decimal" value="0"></label>
+    <label class="fld"><span>Khe hở mỗi mối hàn<small>Hàn sát mép = 0</small></span><input id="gap" type="number" inputmode="decimal" value="0"></label>
+  </details>
+</div>
+</div></section>
+
+<style>
+.notes{border-top:1px solid var(--line)}
+.notes h2{font-size:28px;margin:0 0 10px}
+.notes ol{padding-left:20px;max-width:72ch;margin:0}
+.notes li{margin-bottom:8px}
+</style>
+<section class="band notes"><div class="wrap">
+<h2>Lưu ý khi đo và cắt</h2>
+<ol>
+<li><b>Đo A, B theo tâm ống</b>, không đo mép. Đo mép thì cộng hoặc trừ nửa phi ống cho đúng tâm.</li>
+<li>Số C đã trừ sẵn phần co. Cắt đúng C là ống vừa khít giữa hai đầu co.</li>
+<li>Dùng co 45 thì khoảng dọc giữa 2 co luôn bằng độ lệch. Nếu chỗ lắp không đúng như vậy thì phải dời vị trí co, không phải cắt ống dài ngắn khác.</li>
+<li>Co công nghiệp lấy số theo tiêu chuẩn co hàn bán kính dài 1,5D. Co vi sinh tính theo bán kính 1,5 lần phi ống. Co lạ hoặc hàng không chuẩn: đo 1 con thật rồi sửa ở mục "Chỉnh số co".</li>
+<li><b>Luôn cắt dư 2–3 mm, ướm thử rồi mới hàn.</b></li>
+</ol>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const T45=Math.tan(Math.PI/8),SQ=Math.SQRT2;
+// Co công nghiệp hàn, bán kính dài: phi gọi, cỡ, OD, tâm-đầu co 45, tâm-đầu co 90 (ASME B16.9)
+const CN=[["21","1/2\" DN15",21.3,16,38],["27","3/4\" DN20",26.7,19,38],["34","1\" DN25",33.4,22,38],["42","1-1/4\" DN32",42.2,25,48],["49","1-1/2\" DN40",48.3,29,57],["60","2\" DN50",60.3,35,76],["76","2-1/2\" DN65",73,44,95],["90","3\" DN80",88.9,51,114],["114","4\" DN100",114.3,64,152],["141","5\" DN125",141.3,79,190],["168","6\" DN150",168.3,95,229],["219","8\" DN200",219.1,127,305],["273","10\" DN250",273,159,381],["325","12\" DN300",323.9,190,457]];
+// Co vi sinh: phi gọi, cỡ, OD; bán kính co = 1,5 × OD
+const VS=[["19","3/4\"",19.05],["25","1\"",25.4],["32","1-1/4\"",31.8],["38","1-1/2\"",38.1],["51","2\"",50.8],["63","2-1/2\"",63.5],["76","3\"",76.2],["89","3-1/2\"",88.9],["102","4\"",101.6]];
+const CASES=[
+ {id:"don",name:"Lệch 1 chiều",inp:[["A","Độ lệch","Khoảng cách tâm ống cũ tới tâm ống mới",300]]},
+ {id:"kep",name:"Lệch 2 chiều",inp:[["A","Lệch lên/xuống","Chênh cao tâm ống",300],["B","Lệch sang ngang","Lệch qua trái/phải",420]]},
+ {id:"vong",name:"Vòng tránh vật cản",inp:[["A","Cao vượt","Tâm ống dưới tới tâm ống trên",250],["B","Đoạn ngang trên","Tâm co trên này tới tâm co trên kia",400]]},
+ {id:"ss",name:"Nhiều ống song song",inp:[["A","Độ lệch","Mọi ống lệch như nhau",300],["B","Khoảng cách 2 ống","Tâm ống tới tâm ống",150],["N","Số ống","Từ 2 đến 8",3]]},
+ {id:"goc",name:"Rẽ 90° bằng 2 co 45",inp:[["A","Góc tới tâm co","Điểm giao 2 tuyến ống tới tâm mỗi co",200]]},
+ {id:"c90",name:"Co 90 xoay 45° + co 45",inp:[["A","Độ lệch","Chênh tâm ống trước và sau (cao hoặc ngang)",300]]}];
+let st={c:"don",t:"cn",phi:"60",v:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem("co45v3")||"{}"))}catch(e){}
+if(!CASES.some(c=>c.id===st.c))st.c="don";
+if(location.hash&&CASES.some(c=>"#"+c.id===location.hash))st.c=location.hash.slice(1);
+const f=(x,d=0)=>isFinite(x)?x.toLocaleString("vi-VN",{maximumFractionDigits:d,minimumFractionDigits:d}):"—";
+const val=k=>{const e=$("i_"+k);const v=parseFloat(e&&e.value);return isFinite(v)?Math.abs(v):0};
+$("tabs").innerHTML=CASES.map(c=>`<button data-c="${c.id}">${c.name}</button>`).join('');
+const L=()=>st.t==="cn"?CN:VS,cur=()=>L().find(p=>p[0]===st.phi);
+function defTk(){const p=cur();if(!p)return[0,0];return st.t==="cn"?[p[3],p[4]]:[1.5*p[2]*T45,1.5*p[2]]}
+function fillPhi(){
+  $("phi").innerHTML=L().map(p=>`<option value="${p[0]}">Phi ${p[0]} (${p[1]})</option>`).join('');
+  if(!cur())st.phi=st.t==="cn"?"60":"51";
+  $("phi").value=st.phi;
+  $("phiNote").textContent=st.t==="cn"?"Ống thép, inox công nghiệp":"Ống inox vi sinh";
+  const d=defTk();$("tk").value=d[0].toFixed(1);$("tk90").value=d[1].toFixed(1);
+  $("tCN").setAttribute("aria-pressed",st.t==="cn");$("tVS").setAttribute("aria-pressed",st.t==="vs");
+}
+function buildInputs(){
+  const c=CASES.find(c=>c.id===st.c);
+  $("inputs").innerHTML=c.inp.map(i=>`<label class="fld"><span><i class="ltr" style="${i[0]==="N"?"background:var(--mut)":""}">${i[0]}</i>${i[1]}<small>${i[2]}</small></span><input id="i_${i[0]}" type="number" inputmode="decimal" value="${st.v[c.id+i[0]]??i[3]}"></label>`).join('');
+  c.inp.forEach(i=>$("i_"+i[0]).addEventListener("input",calc));
+  $("f90").classList.toggle("hide",st.c!=="c90");
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===st.c));
+}
+let R={};
+function calc(){
+  const c=CASES.find(c=>c.id===st.c);c.inp.forEach(i=>st.v[c.id+i[0]]=$("i_"+i[0]).value);
+  const tan=Math.abs(parseFloat($("tan").value)||0),gap=Math.abs(parseFloat($("gap").value)||0);
+  const t45=(parseFloat($("tk").value)||0)+tan,t90=(parseFloat($("tk90").value)||0)+tan;
+  const ded=2*t45+2*gap,w=[],A=val("A"),B=val("B");let out=[];
+  const odv=(cur()||[0,0,0])[2];
+  const chk=(x,n)=>{if(x<=0)w.push(`${n} ≤ 0: hai co chạm nhau, không đủ chỗ. Phải tăng A.`);else if(x<Math.max(30,odv))w.push(`${n} chỉ còn ${f(x)} mm — đoạn ống rất ngắn, khó hàn.`)};
+  if(st.c==="don"){const C=A*SQ-ded;out=[["C",C,"cắt ống xiên giữa 2 co"],["B",A,"2 co cách nhau theo chiều ống chạy"]];R={k:"don",A,C};chk(C,"C")}
+  else if(st.c==="kep"){const T=Math.hypot(A,B),C=T*SQ-ded,E=Math.atan2(B,A)*180/Math.PI;out=[["C",C,"cắt ống xiên giữa 2 co"],["D",T,"2 co cách nhau theo chiều ống chạy"],["E",E,"độ xoay co, tính từ phương thẳng đứng",1,"°"]];R={k:"iso",S:A,L:B,run:T,C};chk(C,"C")}
+  else if(st.c==="vong"){const C=A*SQ-ded,D=B-ded;out=[["C",C,"cắt 2 ống xiên (mỗi ống)"],["D",D,"cắt ống ngang trên"],["E",2*A+B,"tổng chiều dài đoạn vòng"]];R={k:"vong",A,B,C,D};chk(C,"C");chk(D,"D")}
+  else if(st.c==="ss"){const n=Math.min(8,Math.max(2,Math.round(val("N"))||2)),C=A*SQ-ded,D=B*T45;out=[["C",C,"cắt ống xiên (mọi ống như nhau)"],["D",D,"mỗi ống kế tiếp dời co sớm hơn",1]];for(let k=2;k<n;k++)out.push(["",k*D,`ống thứ ${k+1} dời so với ống 1`,1]);R={k:"ss",A,B,n,D,C};chk(C,"C");if(B<odv)w.push("B nhỏ hơn phi ống — các ống chạm nhau.")}
+  else if(st.c==="goc"){const C=A*SQ-ded,mn=ded/SQ;out=[["C",C,"cắt ống xiên giữa 2 co"],["",mn,"A nhỏ nhất (2 co sát nhau)"]];R={k:"goc",A,C};chk(C,"C")}
+  else{const C=A*SQ-t45-t90-2*gap;out=[["C",C,"cắt ống xiên giữa co 90 và co 45"],["B",A,"co 45 cách co 90 theo hướng ống mới"]];R={k:"c90",A,C};chk(C,"C")}
+  $("cuts").innerHTML=out.map((o,i)=>`<div class="cut"><div class="big ${i?'sm':''}">${o[0]?o[0]+" = ":""}${f(o[1],o[3]||0)}${o[4]||""}</div><span>${o[4]?"":"mm — "}${o[2]}</span></div>`).join('');
+  $("warn").innerHTML=w.join("<br>");$("warn").classList.toggle("on",w.length>0);
+  R.copy=[`ỐNG CO 45 — ${c.name.toUpperCase()}`,`Co ${st.t==="cn"?"công nghiệp":"vi sinh"} phi ${st.phi}`,...c.inp.map(i=>`${i[0]} (${i[1].toLowerCase()}) = ${f(val(i[0]))}${i[0]==="N"?"":" mm"}`),...out.map(o=>`${o[0]?"=> "+o[0]+" ":"   "}${o[2]}: ${f(o[1],o[3]||0)}${o[4]||" mm"}`),"Cắt dư 2-3 mm, ướm thử trước khi hàn."].join("\n");
+  try{localStorage.setItem("co45v3",JSON.stringify(st))}catch(e){}
+  draw();
+}
+const svg=$("fig");
+const lab=(p,t,col,fs,anc="middle",dx=0,dy=0)=>`<text x="${p[0]+dx}" y="${p[1]+dy}" fill="${col}" font-size="${fs}" font-weight="700" text-anchor="${anc}" paint-order="stroke" stroke="var(--card)" stroke-width="4" font-family="Barlow,sans-serif">${t}</text>`;
+const ln=(a,b,col,w,d)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="${w}" ${d?'stroke-dasharray="5 5"':''} stroke-linecap="round"/>`;
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+function fit(all,W,H,pad){const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const sc=Math.min((W-2*pad)/(x1-x0||1),(H-2*pad)/(y1-y0||1));const ox=pad+((W-2*pad)-(x1-x0)*sc)/2-x0*sc,oy=pad+((H-2*pad)-(y1-y0)*sc)/2-y0*sc;return p=>[ox+p[0]*sc,oy+p[1]*sc]}
+const elb=(p,pw,col="#f2b705")=>`<circle cx="${p[0]}" cy="${p[1]}" r="${pw*.75}" fill="${col}"/>`;
+const cI=Math.cos(Math.PI/6),ISO=(x,y,z)=>[x*cI+y*cI,x*.5-y*.5-z];
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const pad=W<520?38:56,fs=W<520?13:15,pw=Math.max(7,Math.min(16,W/45));let o="";
+  const g="#8b97a3",B="var(--blue)",C="var(--acc)",V="var(--vio)",M="var(--mut)";
+  if(R.k==="iso"){
+    const {S,L,run}=R,mx=Math.max(run,S,L,1),k=v=>v>0?Math.max(v,mx*.04):0;
+    const r=k(run)||mx*.04,l=k(L),h=k(S),ext=mx*.28;
+    const t=fit([[-ext,0,0],[r+ext,l,h],[0,0,0],[r,l,h],[r,0,0],[0,l,h],[0,l,0],[r,l,0],[0,0,h],[r,0,h]].map(p=>ISO(...p)),W,H,pad),Q=(...a)=>t(ISO(...a));
+    const P=[[0,0,0],[r,0,0],[r,l,0],[0,l,0],[0,0,h],[r,0,h],[r,l,h],[0,l,h]].map(p=>Q(...p));
+    o+=`<polygon points="${[P[0],P[1],P[2],P[3]].join(' ')}" fill="var(--blue)" opacity=".08"/>`;
+    if(L>0)o+=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].map(e=>ln(P[e[0]],P[e[1]],M,1,1)).join('');
+    o+=ln(P[0],P[1],"var(--red)",3)+(L>0?ln(P[1],P[2],V,3):"")+ln(P[2],P[6],B,3);
+    o+=ln(Q(-ext,0,0),P[0],g,pw)+ln(P[6],Q(r+ext,l,h),g,pw)+ln(P[0],P[6],C,pw)+elb(P[0],pw)+elb(P[6],pw);
+    o+=lab(mid(P[0],P[1]),(L>0?"D":"B")+" = "+f(run),"var(--red)",fs,"middle",-8,24);
+    if(L>0)o+=lab(mid(P[1],P[2]),"B = "+f(L),V,fs,"start",10,12);
+    o+=lab(mid(P[2],P[6]),"A = "+f(S),B,fs,"start",10,0);
+    o+=lab(mid(P[0],P[6]),"C (cắt)","var(--acc)",fs,"end",-pw,-2);
+  }else if(R.k==="don"){
+    const a=Math.max(R.A,1),e=a*.5,pts=[[-e,0],[0,0],[a,-a],[a+e,-a]],t=fit(pts,W,H,pad),P=pts.map(t),q=t([a,0]);
+    o+=ln(P[1],q,"var(--red)",3,1)+ln(q,P[2],B,3,1);
+    o+=ln(P[0],P[1],g,pw)+ln(P[2],P[3],g,pw)+ln(P[1],P[2],C,pw)+elb(P[1],pw)+elb(P[2],pw);
+    o+=lab(mid(q,P[2]),"A = "+f(R.A),B,fs,"start",10,0)+lab(mid(P[1],q),"B = "+f(R.A),"var(--red)",fs,"middle",0,22)+lab(mid(P[1],P[2]),"C (cắt)",C,fs,"end",-pw,-4);
+  }else if(R.k==="c90"){
+    const a=Math.max(R.A,1),e=a*.7,pts=[[-e,0,0],[0,0,0],[0,a,a],[0,a+e,a]];
+    const box=[[0,0,a],[0,a,0]];const t=fit([...pts,...box].map(p=>ISO(...p)),W,H,pad),Q=(...p)=>t(ISO(...p));const P=pts.map(p=>Q(...p));
+    o+=ln(P[1],Q(0,0,a),M,1,1)+ln(Q(0,0,a),P[2],M,1,1)+ln(P[1],Q(0,a,0),M,1,1)+ln(Q(0,a,0),P[2],B,3);
+    o+=ln(P[0],P[1],g,pw)+ln(P[2],P[3],g,pw)+ln(P[1],P[2],C,pw)+elb(P[1],pw,"#e0a800")+elb(P[2],pw);
+    o+=lab(mid(Q(0,a,0),P[2]),"A = "+f(R.A),B,fs,"start",10,0)+lab(mid(P[1],Q(0,a,0)),"B = "+f(R.A),M,fs,"start",8,18);
+    o+=lab(P[1],"co 90 xoay 45°",M,fs,"end",-pw,pw+14)+lab(P[2],"co 45",M,fs,"end",-pw,-pw)+lab(mid(P[1],P[2]),"C (cắt)",C,fs,"end",-pw,0);
+  }else if(R.k==="vong"){
+    const h=Math.max(R.A,1),Lt=Math.max(R.B,h*.1),e=(2*h+Lt)*.15;
+    const pts=[[-e,0],[0,0],[h,-h],[h+Lt,-h],[2*h+Lt,0],[2*h+Lt+e,0]],t=fit(pts,W,H,pad),P=pts.map(t);
+    o+=`<rect x="${t([h+Lt*.2,0])[0]}" y="${t([0,-h*.62])[1]}" width="${t([h+Lt*.8,0])[0]-t([h+Lt*.2,0])[0]}" height="${t([0,0])[1]-t([0,-h*.62])[1]}" fill="var(--mut)" opacity=".18" rx="4"/>`+lab(t([h+Lt/2,-h*.3]),"vật cản",M,fs);
+    o+=ln(t([-e,-h]),P[2],M,1,1)+ln(P[0],P[1],g,pw)+ln(P[4],P[5],g,pw)+ln(P[1],P[2],C,pw)+ln(P[2],P[3],"var(--vio)",pw)+ln(P[3],P[4],C,pw)+[1,2,3,4].map(i=>elb(P[i],pw)).join('');
+    o+=lab(t([-e,-h]),"A = "+f(R.A),B,fs,"start",0,-8)+lab(mid(P[2],P[3]),"B = "+f(R.B),B,fs,"middle",0,-pw-4);
+    o+=lab(mid(P[3],P[4]),"C",C,fs,"start",pw,0)+lab(mid(P[1],P[2]),"C",C,fs,"start",pw,4)+lab(mid(P[2],P[3]),"D (cắt)","var(--vio)",fs,"middle",0,pw+16);
+  }else if(R.k==="ss"){
+    const {A,B:S,n,D}=R,m=Math.min(n,5),e=Math.max(A,S)*.6,Ls=[];
+    for(let k=0;k<m;k++){const d=-k*D,y=-k*S;Ls.push([[0,y],[d,y],[d+A,y-A],[A+e,y-A]])}
+    const x0=Math.min(...Ls.map(q=>q[1][0]))-e;Ls.forEach(l=>l[0][0]=x0);
+    const t=fit(Ls.flat(),W,H,pad);
+    Ls.forEach((l,k)=>{const P=l.map(t);o+=ln(P[0],P[1],g,pw*.8)+ln(P[1],P[2],C,pw*.8)+ln(P[2],P[3],g,pw*.8)+elb(P[1],pw*.8)+elb(P[2],pw*.8)+lab(P[0],"Ống "+(k+1),M,fs,"start",0,-pw)});
+    const a=t(Ls[0][1]),b=t(Ls[0][2]);o+=ln([b[0]+pw*1.4,a[1]],[b[0]+pw*1.4,b[1]],B,2,1)+lab([b[0]+pw*1.4,(a[1]+b[1])/2],"A",B,fs,"start",6,0)+lab(mid(a,b),"C",C,fs,"start",pw,8);
+    if(m>1){const b2=t(Ls[1][1]);o+=ln([a[0],a[1]+pw*1.6],[b2[0],a[1]+pw*1.6],"var(--red)",3)+lab([b2[0],a[1]+pw*1.6],"D",  "var(--red)",fs,"end",-6,5)+ln([a[0]-pw*2.2,a[1]],[a[0]-pw*2.2,b2[1]],B,2,1)+lab([a[0]-pw*2.2,(a[1]+b2[1])/2],"B",B,fs,"end",-6,4)}
+  }else{
+    const X=Math.max(R.A,1),e=X*.7,pts=[[-X-e,0],[-X,0],[0,-X],[0,-X-e],[0,0]],t=fit(pts,W,H,pad),P=pts.map(t);
+    o+=ln(P[1],P[4],M,1.5,1)+ln(P[4],P[2],M,1.5,1)+`<circle cx="${P[4][0]}" cy="${P[4][1]}" r="4" fill="var(--mut)"/>`;
+    o+=ln(P[0],P[1],g,pw)+ln(P[2],P[3],g,pw)+ln(P[1],P[2],C,pw)+elb(P[1],pw)+elb(P[2],pw);
+    o+=lab(mid(P[1],P[4]),"A = "+f(R.A),B,fs,"middle",0,-10)+lab(mid(P[4],P[2]),"A",B,fs,"start",8,0);
+    o+=lab(P[4],"giao 2 tuyến",M,fs,"end",-8,22)+lab(mid(P[1],P[2]),"C (cắt)",C,fs,"end",-pw,-4);
+  }
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.c=b.dataset.c;history.replaceState(null,"","#"+st.c);buildInputs();calc()};
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(CASES.some(c=>c.id===h)&&h!==st.c){st.c=h;buildInputs();calc()}});
+$("tCN").onclick=()=>{st.t="cn";fillPhi();calc()};$("tVS").onclick=()=>{st.t="vs";fillPhi();calc()};
+$("phi").onchange=()=>{st.phi=$("phi").value;fillPhi();calc()};
+["tk","tk90","tan","gap"].forEach(k=>$(k).addEventListener("input",calc));
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(R.copy);$("copied").textContent="Đã chép"}catch(e){$("copied").textContent="Không chép được — chụp màn hình giúp"}};
+fillPhi();buildInputs();calc();
+}
+</script>
+</body>
+</html>
